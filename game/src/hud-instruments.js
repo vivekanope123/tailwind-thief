@@ -158,12 +158,13 @@ TT.drawHud = function (ctx, w, h, state) {
   TT.drawMinimap(ctx, w - 196, h - 196, 178, p, state.rivals, state.rings);
 
   // Mission banner: what this sortie is for, and how far along it is.
+  // Sized to sit between the gauges and the chart inset, never over them.
   if (state.route) {
-    TT.panel(ctx, w / 2 - 310, h - 76, 620, 58);
+    TT.panel(ctx, w / 2 - 140, h - 72, 470, 54);
     ctx.fillStyle = '#ffd76a';
-    ctx.font = 'bold 21px system-ui, sans-serif';
+    ctx.font = 'bold 20px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(state.route.name.toUpperCase() + '   ' + state.progressText, w / 2, h - 42);
+    ctx.fillText(state.route.name.toUpperCase() + '   ' + state.progressText, w / 2 + 95, h - 38);
   }
   ctx.fillStyle = 'rgba(255,255,255,0.95)';
   ctx.font = 'bold 20px system-ui, sans-serif';
@@ -187,12 +188,12 @@ TT.drawHud = function (ctx, w, h, state) {
   }
   if (state.popup && state.popup.timer > 0) {
     var pop = state.popup;
-    var scale = 1 + Math.max(0, pop.timer - 1.55) * 1.4;
+    var scale = 1 + Math.max(0, pop.timer - 1.55) * 0.9;
     ctx.save();
-    ctx.translate(w / 2, h * 0.255);
+    ctx.translate(w / 2, h * 0.205);
     ctx.scale(scale, scale);
     ctx.fillStyle = pop.colour;
-    ctx.font = 'bold 38px system-ui, sans-serif';
+    ctx.font = 'bold 35px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.strokeStyle = 'rgba(13,32,46,0.9)'; ctx.lineWidth = 8;
     ctx.strokeText(pop.text, 0, 0);
@@ -213,4 +214,85 @@ TT.drawHud = function (ctx, w, h, state) {
     ctx.strokeText(state.hint, w / 2, 118);
     ctx.fillText(state.hint, w / 2, 118);
   }
+  // Storm-front warning: the wall is close enough to matter.
+  var fd = Math.abs(TT.frontDistance(p.x, p.z));
+  if (p.airborne && fd < TT.FRONT.halfWidth + 700) {
+    ctx.fillStyle = fd < TT.FRONT.halfWidth ? '#ffd76a' : 'rgba(255,255,255,0.85)';
+    ctx.font = 'bold 16px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(13,32,46,0.85)'; ctx.lineWidth = 4;
+    var frontLine = fd < TT.FRONT.halfWidth
+      ? 'IN THE FRONT — ride it with the wind behind you'
+      : 'STORM FRONT AHEAD';
+    ctx.strokeText(frontLine, w / 2, h - 92);
+    ctx.fillText(frontLine, w / 2, h - 92);
+  }
+};
+
+// Cockpit view (C): dashboard, struts, gunsight and prop blur. The world
+// does the flying; the frame reminds you whose hands are on the stick.
+TT.drawCockpit = function (ctx, w, h, p, time) {
+  var shake = p.stalled ? Math.sin(time * 31) * 3 : Math.sin(time * 9) * (p.speed / 90);
+  ctx.save();
+  ctx.translate(shake, shake * 0.6);
+  // Propeller blur arc ahead of the nose.
+  ctx.strokeStyle = 'rgba(240,240,235,' + (0.13 + p.throttle * 0.17) + ')';
+  ctx.lineWidth = 16;
+  ctx.beginPath(); ctx.ellipse(w / 2, h * 0.52, 300, 300, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+  // Nose cowling.
+  var cowl = ctx.createLinearGradient(w / 2 - 150, 0, w / 2 + 150, 0);
+  cowl.addColorStop(0, '#8c3b26'); cowl.addColorStop(0.5, '#d94f30'); cowl.addColorStop(1, '#8c3b26');
+  ctx.fillStyle = cowl;
+  ctx.beginPath();
+  ctx.moveTo(w / 2 - 118, h);
+  ctx.quadraticCurveTo(w / 2 - 96, h * 0.60, w / 2, h * 0.585);
+  ctx.quadraticCurveTo(w / 2 + 96, h * 0.60, w / 2 + 118, h);
+  ctx.closePath(); ctx.fill();
+  // Dashboard coaming with three brass-rimmed dials.
+  ctx.fillStyle = '#2b2018';
+  ctx.beginPath();
+  ctx.moveTo(0, h); ctx.lineTo(0, h - 128);
+  ctx.quadraticCurveTo(w / 2, h - 196, w, h - 128);
+  ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#3d2d20';
+  ctx.beginPath();
+  ctx.moveTo(0, h - 128);
+  ctx.quadraticCurveTo(w / 2, h - 196, w, h - 128);
+  ctx.lineTo(w, h - 112);
+  ctx.quadraticCurveTo(w / 2, h - 178, 0, h - 112);
+  ctx.closePath(); ctx.fill();
+  [-235, 0, 235].forEach(function (off, i) {
+    var dx = w / 2 + off, dy = h - 96 - (i === 1 ? 16 : 0);
+    ctx.fillStyle = '#141a20';
+    ctx.beginPath(); ctx.arc(dx, dy, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#c9a24d'; ctx.lineWidth = 5; ctx.stroke();
+    var frac = i === 0 ? p.throttle : i === 1 ? Math.min(1, p.speed / 112) : p.fuel / 100;
+    var ang = Math.PI * 0.75 + frac * Math.PI * 1.5;
+    ctx.strokeStyle = '#ffd76a'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(dx, dy);
+    ctx.lineTo(dx + Math.cos(ang) * 34, dy + Math.sin(ang) * 34);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(['THROTTLE', 'SPEED', 'FUEL'][i], dx, dy + 62);
+  });
+  // Windscreen struts.
+  ctx.strokeStyle = '#241a12'; ctx.lineWidth = 17; ctx.lineCap = 'round';
+  [[70, h - 120, 300, 66], [w - 70, h - 120, w - 300, 66]].forEach(function (s) {
+    ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke();
+  });
+  ctx.lineWidth = 13;
+  ctx.beginPath(); ctx.moveTo(300, 66); ctx.quadraticCurveTo(w / 2, 26, w - 300, 66); ctx.stroke();
+  // Gunsight ring: where the nose is pointing, where the ribbon should be.
+  ctx.strokeStyle = 'rgba(255,215,106,0.9)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(w / 2, h * 0.44, 46, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(w / 2 - 66, h * 0.44); ctx.lineTo(w / 2 - 18, h * 0.44);
+  ctx.moveTo(w / 2 + 18, h * 0.44); ctx.lineTo(w / 2 + 66, h * 0.44);
+  ctx.moveTo(w / 2, h * 0.44 - 66); ctx.lineTo(w / 2, h * 0.44 - 18);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd76a';
+  ctx.beginPath(); ctx.arc(w / 2, h * 0.44, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
 };

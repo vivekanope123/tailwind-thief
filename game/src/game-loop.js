@@ -14,7 +14,8 @@ TT.state = {
   pilot: TT.newPilot(), rivals: [], rings: [],
   completed: TT.ROUTES.map(function () { return false; }),
   popup: null, hint: '', progressText: '', time: 0, paused: false,
-  routeThefts: 0, routeRings: 0, landedOnce: false, demo: false, shot: null
+  routeThefts: 0, routeRings: 0, landedOnce: false, demo: false, shot: null,
+  slowmo: 0, cockpit: false, inFront: false
 };
 
 TT.keys = {};
@@ -136,6 +137,28 @@ TT.stepGame = function (dt, canvas) {
                         bankLeft: false, bankRight: false, rollLeft: false, rollRight: false, brake: false };
   var events = TT.stepFlight(st.pilot, keys, dt, diff, st.time);
   st.rivals.forEach(function (r) { TT.stepAce(r, dt, st.time, st.pilot); });
+  st.rivals.forEach(function (r) {
+    if (r.taunt) { r.taunt.timer -= dt; if (r.taunt.timer <= 0) r.taunt = null; }
+  });
+  if (st.pilot.zoom) st.pilot.zoom = TT.lerp(st.pilot.zoom, 1, dt * 2.4);
+  // The storm front drifts whether you watch it or not. Inside it: rivet-
+  // shaking turbulence, and a hard throw forward if you ride it downwind.
+  TT.stepFront(dt);
+  var frontDist = Math.abs(TT.frontDistance(st.pilot.x, st.pilot.z));
+  if (st.pilot.airborne && frontDist < TT.FRONT.halfWidth) {
+    var align = Math.cos(TT.angleWrap(st.pilot.heading - TT.FRONT.windHeading));
+    st.pilot.bank += Math.sin(st.time * 13.7) * dt * 0.55;
+    st.pilot.pitch = TT.clamp(st.pilot.pitch + Math.sin(st.time * 11.3) * dt * 0.3, -0.72, 0.58);
+    if (align > 0.45) {
+      st.pilot.speed = Math.min(112, st.pilot.speed + dt * 10 * align);
+      st.pilot.score += dt * 6;
+    }
+    if (!st.inFront) {
+      st.inFront = true;
+      st.popup = { text: 'IN THE FRONT', sub: 'Ride it downwind — the storm throws you forward.',
+                   colour: '#ffd76a', timer: 2.0 };
+    }
+  } else if (frontDist > TT.FRONT.halfWidth + 300) st.inFront = false;
 
   var theft = TT.trySteal(st.rivals, st.pilot, dt);
   if (theft && theft.kind === 'stolen') {
@@ -145,6 +168,10 @@ TT.stepGame = function (dt, canvas) {
                       (theft.combo > 1 ? '  Combo x' + theft.combo : ''),
                  colour: '#7df3ff', timer: 2.1 };
     TT.burst(canvas.width / 2, canvas.height * 0.52, '#7df3ff', 34);
+    // Slow-motion steal cam: time thickens, the lens punches in on the
+    // victim, then the stolen wind snaps you back to full speed.
+    st.slowmo = 0.85;
+    st.pilot.zoom = 1.2;
     TT.sound.steal(theft.combo);
     st.hint = '';
     TT.updateProgress();
@@ -197,10 +224,21 @@ TT.renderGame = function (ctx, canvas, dt) {
   });
   islands.forEach(function (isl) { TT.drawIsland(ctx, cam, isl, st.time); });
   TT.runways.forEach(function (r) { TT.drawRunway(ctx, cam, r); });
+  TT.drawStormFront(ctx, cam, st.time);
   TT.drawRings(ctx, cam, st.rings, st.time);
   TT.drawRibbons(ctx, cam, st.rivals, st.time);
   st.rivals.forEach(function (r) { TT.drawRivalPlane(ctx, cam, r, st.time); });
-  TT.drawPlayerPlane(ctx, w, h, p, st.time);
+  st.rivals.forEach(function (r) { TT.drawTaunt(ctx, cam, r); });
+  if (st.cockpit) TT.drawCockpit(ctx, w, h, p, st.time);
+  else TT.drawPlayerPlane(ctx, w, h, p, st.time);
+  if (st.slowmo > 0) {
+    // Vignette while time is thick: the photo-finish moment.
+    var vig = ctx.createRadialGradient(w / 2, h / 2, h * 0.34, w / 2, h / 2, h * 0.78);
+    vig.addColorStop(0, 'rgba(8,30,48,0)');
+    vig.addColorStop(1, 'rgba(8,30,48,0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+  }
   TT.stepParticles(ctx, dt || 0.016);
   TT.drawHud(ctx, w, h, st);
   if (st.screen === 'won') TT.drawEndScreen(ctx, w, h, st, true);
@@ -226,11 +264,14 @@ TT.stageShot = function (name) {
     // waits beyond her and Gullrest with its runway spreads below.
     p.x = 120; p.y = 470; p.z = -1500; p.heading = 0.12; p.pitch = -0.06; p.bank = -0.2;
     p.speed = 88; p.throttle = 0.85; p.airborne = true; p.stolenBoost = 22;
-    p.combo = 3; p.thefts = 3; p.score = 600;
+    p.combo = 3; p.thefts = 3; p.score = 600; p.zoom = 1.14;
+    st.slowmo = 0.6; // the steal-cam vignette, frozen at the photo-finish
+    TT.FRONT.x = -5200; TT.FRONT.z = 3600; // storm wall on the far horizon
     var mira = st.rivals[0];
-    mira.x = p.x + 265; mira.y = p.y + 38; mira.z = p.z + 520;
+    mira.x = p.x + 215; mira.y = p.y + 30; mira.z = p.z + 445;
     mira.heading = 0.12; mira.pitch = -0.5; mira.bank = 0.65; mira.speed = 23;
     mira.stalledFor = 2.6;
+    mira.taunt = { text: 'MY WIND!', timer: 2.6 };
     mira.ribbon = [];
     for (var i = 0; i < 30; i++) {
       var t = i / 29;
@@ -243,10 +284,10 @@ TT.stageShot = function (name) {
     }
     st.rivals[1].x = p.x - 900; st.rivals[1].y = 620; st.rivals[1].z = p.z + 1800;
     st.rivals[2].x = p.x + 1400; st.rivals[2].y = 540; st.rivals[2].z = p.z + 2400;
-    st.rings = [{ x: p.x - 330, y: p.y - 30, z: p.z + 1150, radius: 66, taken: false },
-                { x: p.x - 300, y: p.y + 120, z: p.z + 2400, radius: 62, taken: false }];
+    st.rings = [{ x: p.x - 430, y: p.y - 60, z: p.z + 1250, radius: 82, taken: false },
+                { x: p.x - 380, y: p.y + 110, z: p.z + 2600, radius: 66, taken: false }];
     st.popup = { text: 'WIND STOLEN  +46 kt', sub: 'Mira stalls!  Combo x3',
-                 colour: '#7df3ff', timer: 2.0 };
+                 colour: '#7df3ff', timer: 1.15 };
     st.hint = '';
     st.routeThefts = 1; TT.updateProgress();
     st.screen = 'flying'; // progress may have completed route 1; keep flying for the shot
@@ -257,18 +298,22 @@ TT.stageShot = function (name) {
     p.z = rwy.z - Math.cos(rwy.heading) * 1080 - Math.sin(rwy.heading) * 430;
     p.y = 310; p.heading = Math.atan2(rwy.x - p.x, rwy.z - p.z); p.pitch = -0.16; p.bank = 0.16;
     p.speed = 52; p.throttle = 0.34; p.airborne = true; p.fuel = 38;
-    st.rivals[0].x = p.x + 700; st.rivals[0].y = 520; st.rivals[0].z = p.z + 900;
+    st.rivals[0].x = p.x - 1500; st.rivals[0].y = 700; st.rivals[0].z = p.z + 2200;
     st.rings = [];
+    st.cockpit = true; // the approach as the pilot sees it: gunsight on the strip
+    TT.FRONT.x = 5200; TT.FRONT.z = 5200; // weather far away, sky kind
     st.hint = 'Final approach — Gullrest runway ahead. B to brake, flare gently.';
   } else if (name === 'ace') {
     // The Landlord's sky at Widow Rock: lighthouse, dusk island, fat ribbon.
     var isl = TT.WORLD.islands[5];
-    p.x = isl.x - 650; p.y = 640; p.z = isl.z - 3300;
+    p.x = isl.x - 800; p.y = 640; p.z = isl.z - 3500;
     p.heading = Math.atan2(isl.x - p.x, isl.z - p.z); p.pitch = 0.0; p.bank = 0.26;
     p.speed = 74; p.throttle = 0.9; p.airborne = true; p.combo = 2; p.thefts = 5; p.score = 1250;
+    TT.FRONT.x = isl.x + 6200; TT.FRONT.z = isl.z + 6200; // weather elsewhere; this sky is his
     var lord = st.rivals[0];
     lord.x = p.x + 270; lord.y = p.y - 6; lord.z = p.z + 520;
     lord.heading = 0.06; lord.bank = -0.5; lord.pitch = 0.1;
+    lord.taunt = { text: 'RENT IS DUE.', timer: 2.6 };
     lord.ribbon = [];
     for (var j = 0; j < 30; j++) {
       lord.ribbon.push({
@@ -278,8 +323,8 @@ TT.stageShot = function (name) {
         age: j * 0.12
       });
     }
-    st.rings = [{ x: isl.x, y: 700, z: isl.z - 500, radius: 62, taken: false }];
-    st.popup = { text: 'RENT DAY', sub: 'Steal four. Give none back.', colour: '#ffd76a', timer: 2.0 };
+    st.rings = [{ x: isl.x - 700, y: 620, z: isl.z - 1750, radius: 84, taken: false }];
+    st.popup = { text: 'RENT DAY', sub: 'Steal four. Give none back.', colour: '#ffd76a', timer: 1.15 };
     st.hint = '';
   }
 };
@@ -315,6 +360,7 @@ TT.boot = function () {
     } else {
       if (key === 'm') st.screen = 'chart';
       if (key === 'p') st.paused = !st.paused;
+      if (key === 'c') st.cockpit = !st.cockpit;
     }
   });
   window.addEventListener('keyup', function (ev) { TT.keys[ev.key.toLowerCase()] = false; });
@@ -345,6 +391,7 @@ TT.boot = function () {
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    if (TT.state.slowmo > 0) { TT.state.slowmo -= dt; dt *= 0.32; }
     if (!TT.state.shot) TT.stepGame(dt, canvas);
     else { TT.state.time += dt; TT.particles = TT.particles; }
     TT.renderGame(ctx, canvas, dt);
@@ -355,7 +402,9 @@ TT.boot = function () {
   window.TAILWIND_COUNTS = {
     islands: TT.WORLD.islands.length, routes: TT.ROUTES.length,
     aces: TT.ACES.length, difficulties: TT.DIFFICULTIES.length,
-    runways: TT.runways.length
+    runways: TT.runways.length,
+    taunts: TT.ACES.reduce(function (n, a) { return n + a.robbed.length + 1; }, 0),
+    stormFront: TT.FRONT ? 1 : 0
   };
 };
 

@@ -26,13 +26,22 @@ canvas; every sound is synthesised with WebAudio.
   and the victim stalls nose-down with STOLEN! over their tail.
 - **Chain it** — each theft inside nine seconds raises the combo. The fastest
   way across the archipelago is from one ace's ribbon to the next.
+- **They talk back.** Every ace has something to say about being robbed —
+  Mira shrieks, Old Cobalt minds the timetable, the Landlord writes it in
+  his ledger. The steal itself plays in slow motion, lens punched in on
+  the victim, before the stolen wind snaps you back to full speed.
 - **Beware the Landlord of the Wind**: draft him too long and he steals it
   back, with interest.
+- **Ride the storm front.** A wall of weather drifts across the
+  archipelago — rain curtain, lightning, bruised cloud. It is drawn on the
+  chart, it shakes the rivets loose, and ridden downwind it throws you
+  forward faster than any ribbon.
 
 ## Flying
 
 - **W / S** throttle, **arrow keys** pitch and bank (A/D bank too), **Q / E**
-  barrel roll, **B** brake, **M** chart, **P** pause. Hold the mouse and move
+  barrel roll, **B** brake, **C** cockpit view (dashboard, struts,
+  gunsight), **M** chart, **P** pause. Hold the mouse and move
   to steer toward the pointer.
 - Throttle and pitch trade speed for height. Dive to gain speed, climb on an
   empty throttle and the wing stalls — nose down, add power, or steal wind.
@@ -66,7 +75,8 @@ mouse or arrow keys, Enter to fly.
 - `game/src/game-loop.js` — input, routes, autopilot demo, screenshot scenes.
 - `main.ts` — hands the game in: copies `game/` and `screenshots/` out and
   writes `dossier.json` with the kit's `vendor/makefun-game.ts`.
-- `screenshots/` — four real renders: the theft, a runway approach, the
-  chart, and Rent Day over Widow Rock.
+- `screenshots/` — four real renders: the theft, a cockpit runway
+  approach with the storm wall on the horizon, the chart with its storm
+  front, and Rent Day over Widow Rock.
 
 Try `?demo` for the autopilot, or `?shot=steal` for the cover scene.

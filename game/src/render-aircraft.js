@@ -69,11 +69,20 @@ TT.drawRivalPlane = function (ctx, cam, r, time) {
   ctx.restore();
   if (r.stalledFor > 0) {
     ctx.fillStyle = '#ffdf5e';
-    ctx.font = 'bold ' + Math.max(15, s * 0.5) + 'px system-ui, sans-serif';
+    ctx.font = 'bold ' + Math.max(19, s * 0.62) + 'px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.strokeStyle = 'rgba(20,30,40,0.85)'; ctx.lineWidth = 4;
-    ctx.strokeText('STOLEN!', q.x, q.y - s * 1.15);
-    ctx.fillText('STOLEN!', q.x, q.y - s * 1.15);
+    ctx.strokeStyle = 'rgba(20,30,40,0.9)'; ctx.lineWidth = 5;
+    ctx.strokeText('STOLEN!', q.x, q.y - s * 1.3);
+    ctx.fillText('STOLEN!', q.x, q.y - s * 1.3);
+    // Falling feathers of stolen wind around the victim.
+    ctx.strokeStyle = 'rgba(140,240,255,0.8)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    for (var fi = 0; fi < 5; fi++) {
+      var fx2 = q.x + Math.sin(time * 3 + fi * 1.9) * s * (0.8 + fi * 0.22);
+      var fy2 = q.y + ((time * 90 + fi * 37) % (s * 2.2)) - s * 0.4;
+      ctx.beginPath();
+      ctx.moveTo(fx2 - 9, fy2); ctx.quadraticCurveTo(fx2, fy2 - 6, fx2 + 9, fy2);
+      ctx.stroke();
+    }
   } else if (q.depth < 1500) {
     ctx.fillStyle = 'rgba(255,255,255,0.92)';
     ctx.font = '600 ' + Math.max(12, s * 0.34) + 'px system-ui, sans-serif';
@@ -82,6 +91,32 @@ TT.drawRivalPlane = function (ctx, cam, r, time) {
     ctx.strokeText(r.ace.name, q.x, q.y - s * 1.05);
     ctx.fillText(r.ace.name, q.x, q.y - s * 1.05);
   }
+};
+
+// A taunt bubble over an ace who has just been robbed (or is warning you
+// off their tail). Character you can read at a glance, tail pointing home.
+TT.drawTaunt = function (ctx, cam, r) {
+  if (!r.taunt || r.taunt.timer <= 0) return;
+  var q = TT.project(cam, r.x, r.y, r.z);
+  if (!q || q.depth > 2600) return;
+  var text = r.taunt.text;
+  ctx.font = 'bold 19px Georgia, serif';
+  var tw = ctx.measureText(text).width;
+  var bw = tw + 30, bh = 40;
+  var bx = TT.clamp(q.x - bw / 2, 130, 1280 - 130 - bw);
+  var by = q.y - Math.max(96, q.scale * 150);
+  ctx.fillStyle = 'rgba(255,251,238,0.96)';
+  ctx.strokeStyle = 'rgba(30,40,50,0.85)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 13); else ctx.rect(bx, by, bw, bh);
+  ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(q.x - 9, by + bh - 2); ctx.lineTo(q.x + 11, by + bh - 2);
+  ctx.lineTo(q.x + 2, by + bh + 20);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#22303c';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, bx + bw / 2, by + 27);
 };
 
 // Your aeroplane, large in frame: red tail, cream wings, spinning prop,

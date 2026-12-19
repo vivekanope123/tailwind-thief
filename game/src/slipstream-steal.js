@@ -103,9 +103,13 @@ TT.trySteal = function (rivals, p, dt) {
       // Drafting: a gentle pull while you ride the ribbon.
       p.speed = Math.min(112, p.speed + dt * 7);
       r.draftTime += dt;
+      if (r.draftTime > 1.1 && (!r.taunt || r.taunt.timer <= 0)) {
+        r.taunt = { text: r.ace.draft, timer: 2.0 };
+      }
       if (r.ace.behaviour === 'landlord' && r.draftTime > 2.6 && r.stealCooldown <= 0) {
         // He collects: your stolen wind snaps back to him.
         r.draftTime = 0; r.stealCooldown = 7;
+        r.taunt = { text: 'Rent collected. With interest.', timer: 2.6 };
         p.speed = Math.max(24, p.speed - 26);
         p.combo = 0;
         return { kind: 'stolen-back', rival: r };
@@ -122,6 +126,7 @@ TT.trySteal = function (rivals, p, dt) {
         r.stealCooldown = 7;
         r.stolenCount += 1;
         r.draftTime = 0;
+        r.taunt = { text: r.ace.robbed[(r.stolenCount - 1) % r.ace.robbed.length], timer: 2.6 };
         return { kind: 'stolen', rival: r, gainKnots: Math.round(gain * 1.94), combo: p.combo };
       }
     } else if (r.draftTime > 0) {

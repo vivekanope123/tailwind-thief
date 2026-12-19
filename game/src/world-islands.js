@@ -42,6 +42,20 @@ TT.buildIslandDetail = function (island, index) {
   }
   island.shape = [];
   for (var k = 0; k < 14; k++) island.shape.push(0.82 + rnd() * 0.34);
+  // Patchwork fields on the inhabited shelves, boats in the harbour shallows.
+  island.fieldsAt = [];
+  for (var f = 0; f < (island.runway ? 14 : 5); f++) {
+    var fa = rnd() * Math.PI * 2, fr = island.radius * (0.34 + rnd() * 0.44);
+    island.fieldsAt.push({
+      x: island.x + Math.cos(fa) * fr, z: island.z + Math.sin(fa) * fr,
+      w: 120 + rnd() * 190, rot: rnd() * Math.PI, tone: Math.floor(rnd() * 4)
+    });
+  }
+  island.boatsAt = [];
+  for (var bt = 0; bt < (island.town > 10 ? 7 : 3); bt++) {
+    var ba = rnd() * Math.PI * 2, br = island.radius * (1.08 + rnd() * 0.22);
+    island.boatsAt.push({ x: island.x + Math.cos(ba) * br, z: island.z + Math.sin(ba) * br, rot: rnd() * Math.PI });
+  }
   return island;
 };
 TT.WORLD.islands.forEach(TT.buildIslandDetail);
@@ -90,14 +104,41 @@ TT.makeRings = function (fromIsland, toIsland, count, baseAlt) {
 };
 
 // The six aces. Each owns the wind differently; each can be robbed the same way.
+// They talk: a line when robbed, a warning when you ride their ribbon too long.
 TT.ACES = [
-  { name: 'Mira the Weaver',    island: 0, colour: '#e4572e', behaviour: 'weave',   speed: 52, blurb: 'Her ribbon snakes. Cut across the S, not along it.' },
-  { name: 'Old Cobalt',         island: 2, colour: '#2e6fe4', behaviour: 'cruise',  speed: 47, blurb: 'Steady as a timetable. The kindest wind to steal.' },
-  { name: 'The Diver',          island: 3, colour: '#17a398', behaviour: 'dive',    speed: 58, blurb: 'Climbs, then falls out of the sky. Steal on his way down.' },
-  { name: 'Sister Lantern',     island: 4, colour: '#f2b134', behaviour: 'guard',   speed: 54, blurb: 'Circles the rings and guards her tail jealously.' },
-  { name: 'Pirouette',          island: 1, colour: '#9b5de5', behaviour: 'trick',   speed: 60, blurb: 'Barrel-rolls for joy. Her ribbon corkscrews.' },
-  { name: 'The Landlord of the Wind', island: 5, colour: '#22223b', behaviour: 'landlord', speed: 64, blurb: 'Draft him too long and he steals it back, with interest.' }
+  { name: 'Mira the Weaver',    island: 0, colour: '#e4572e', behaviour: 'weave',   speed: 52, blurb: 'Her ribbon snakes. Cut across the S, not along it.',
+    robbed: ['MY WIND!', 'You cut my weave!', 'Thief! THIEF!'], draft: 'Off my tail, little thief…' },
+  { name: 'Old Cobalt',         island: 2, colour: '#2e6fe4', behaviour: 'cruise',  speed: 47, blurb: 'Steady as a timetable. The kindest wind to steal.',
+    robbed: ['Well. I never.', 'Mind the timetable!', 'Cheeky pup.'], draft: 'Ticket, please. Ticket?' },
+  { name: 'The Diver',          island: 3, colour: '#17a398', behaviour: 'dive',    speed: 58, blurb: 'Climbs, then falls out of the sky. Steal on his way down.',
+    robbed: ['GRAVITY WAS MINE!', 'You stole my fall!', 'Again! Do it again!'], draft: 'Catch me falling, then.' },
+  { name: 'Sister Lantern',     island: 4, colour: '#f2b134', behaviour: 'guard',   speed: 54, blurb: 'Circles the rings and guards her tail jealously.',
+    robbed: ['The light dims!', 'Robbed in my own glow!', 'Shame on you.'], draft: 'I see you back there.' },
+  { name: 'Pirouette',          island: 1, colour: '#9b5de5', behaviour: 'trick',   speed: 60, blurb: 'Barrel-rolls for joy. Her ribbon corkscrews.',
+    robbed: ['Encore! ENCORE!', 'You dance dirty!', 'My corkscrew!'], draft: 'Spin with me, darling.' },
+  { name: 'The Landlord of the Wind', island: 5, colour: '#22223b', behaviour: 'landlord', speed: 64, blurb: 'Draft him too long and he steals it back, with interest.',
+    robbed: ['RENT IS DUE.', 'You will pay for that.', 'Noted. In the ledger.'], draft: 'Lingering costs extra…' }
 ];
+
+// The storm front: a wall of weather that drifts across the archipelago.
+// Ride its leading edge with the wind behind you and it throws you forward;
+// cross it carelessly and it shakes the rivets loose. Drawn on the chart too.
+TT.FRONT = {
+  // A band in world space: signed distance from the line through (x,z)
+  // with normal (nx,nz). The band drifts slowly and wraps around the map.
+  x: -5200, z: 1400, nx: 0.83, nz: 0.55, halfWidth: 620, drift: 26,
+  windHeading: Math.atan2(0.83, 0.55)
+};
+TT.frontDistance = function (x, z) {
+  var f = TT.FRONT;
+  return (x - f.x) * f.nx + (z - f.z) * f.nz;
+};
+TT.stepFront = function (dt) {
+  var f = TT.FRONT;
+  f.x += f.nx * f.drift * dt;
+  f.z += f.nz * f.drift * dt;
+  if (f.x > 7600 || f.z > 7600) { f.x = -6400; f.z = -4200; }
+};
 
 // Twelve routes. Goals mix rings, thefts, landings and ace duels so no two
 // sorties ask the same question of your throttle hand.

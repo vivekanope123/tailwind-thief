@@ -23,6 +23,29 @@ TT.drawChartMap = function (ctx, x, y, w, h, state, time) {
     ctx.beginPath(); ctx.moveTo(x + w * g / 6, y + 8); ctx.lineTo(x + w * g / 6, y + h - 8); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x + 8, y + h * g / 6); ctx.lineTo(x + w - 8, y + h * g / 6); ctx.stroke();
   }
+  // The storm front, where it stands right now: a bruised band on the chart.
+  (function () {
+    var f = TT.FRONT, tx = -f.nz, tz = f.nx;
+    ctx.save();
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, 18); else ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(52,60,86,0.55)';
+    ctx.lineWidth = Math.max(10, f.halfWidth * 2 / 14500 * w);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(mx(f.x - tx * 8200), mz(f.z - tz * 8200));
+    ctx.lineTo(mx(f.x + tx * 8200), mz(f.z + tz * 8200));
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(220,228,245,0.95)';
+    ctx.font = 'bold 14px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    var lx = mx(f.x), ly = mz(f.z);
+    if (lx > x + 70 && lx < x + w - 70 && ly > y + 24 && ly < y + h - 12) {
+      ctx.fillText('STORM FRONT', lx, ly - 6);
+    }
+    ctx.restore();
+  })();
   // Route lines
   TT.ROUTES.forEach(function (route, i) {
     var a = TT.WORLD.islands[route.from], b = TT.WORLD.islands[route.to];
