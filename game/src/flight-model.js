@@ -97,6 +97,10 @@ TT.stepFlight = function (p, keys, dt, diff, time) {
   }
   if (p.y <= floor + 1.6 && p.vy <= 2) {
     var sink = -p.vy;
+    if (p.airborne && onRunway) {
+      p.lastLanding = TT.gradeFrom(onRunway.island, sink,
+        TT.runwayOffset(p, onRunway).across, false);
+    }
     if (p.airborne && (sink > 13 || Math.abs(p.bank) > 0.75 || p.speed > 78)) {
       p.damage = Math.min(100, p.damage + 34 + sink);
       events.push(p.damage >= 100 ? 'crashed' : 'hard-landing');
@@ -114,6 +118,43 @@ TT.stepFlight = function (p, keys, dt, diff, time) {
     }
   }
   return events;
+};
+
+// Landing grades: sink rate and centreline offset at touchdown, lettered
+// S/A/B/C. The approach coach grades the same numbers live while lined up,
+// so a greaser is something you fly toward, not luck you discover after.
+TT.gradeFrom = function (island, sink, centre, live) {
+  var sinkFpm = Math.round(Math.max(0, sink) * 197);
+  var centreM = Math.round(Math.abs(centre));
+  var letter = (sinkFpm <= 260 && centreM <= 14) ? 'S'
+    : (sinkFpm <= 480 && centreM <= 30) ? 'A'
+    : (sinkFpm <= 820 && centreM <= 52) ? 'B' : 'C';
+  var label = { S: 'greaser', A: 'tidy', B: 'firm', C: 'discussed' }[letter];
+  return { island: island, sinkFpm: sinkFpm, centreM: centreM,
+           letter: letter, label: label, live: !!live, timer: 4.2 };
+};
+TT.runwayOffset = function (p, r) {
+  var dx = p.x - r.x, dz = p.z - r.z;
+  return {
+    along: dx * Math.sin(r.heading) + dz * Math.cos(r.heading),
+    across: dx * Math.cos(r.heading) - dz * Math.sin(r.heading)
+  };
+};
+TT.approachGrade = function (p) {
+  if (!p.airborne || p.y > 520) return null;
+  var best = null;
+  for (var i = 0; i < TT.runways.length; i++) {
+    var r = TT.runways[i], off = TT.runwayOffset(p, r);
+    var dist = Math.sqrt(off.along * off.along + off.across * off.across);
+    var headingErr = Math.abs(TT.angleWrap(p.heading - r.heading));
+    if (dist < 1900 && Math.abs(off.across) < 340 && headingErr < 0.85) {
+      if (!best || dist < best.dist) best = { r: r, off: off, dist: dist };
+    }
+  }
+  if (!best) return null;
+  // Project the centreline error at the threshold, not just where you are.
+  var drift = Math.sin(TT.angleWrap(p.heading - best.r.heading)) * Math.max(0, -best.off.along);
+  return TT.gradeFrom(best.r.island, -p.vy, best.off.across + drift, true);
 };
 
 TT.nearRunway = function (p) {

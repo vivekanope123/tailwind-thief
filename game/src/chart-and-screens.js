@@ -95,17 +95,35 @@ TT.drawChartMap = function (ctx, x, y, w, h, state, time) {
     ctx.fillText(isl.name, cx, cy + r + 24);
     var ace = TT.ACES.filter(function (a2) { return a2.island === i; })[0];
     if (ace) {
-      var ax = cx + Math.cos(time * 0.5 + i) * (r + 20);
-      var ay = cy + Math.sin(time * 0.5 + i) * (r + 14);
+      // Portrait chip: the ace who owns this sky, named on the chart —
+      // initial medallion in their colours, short name on a dark pill.
+      var shortName = ace.name.replace(' the Weaver', '').replace(' of the Wind', '');
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      var pillW = ctx.measureText(shortName).width + 34;
+      var ax = cx - pillW / 2 + 12;
+      var ay = cy - r - 20;
+      if (i === 2) ay = cy + r + 52; // Palmshade: below, clear of Lantern Cay
+      if (i === 5) { ax = cx - r - pillW + 56; ay = cy - r + 24; } // Widow: west
+      ctx.fillStyle = 'rgba(10,30,45,0.82)';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(ax - 12, ay - 13, pillW, 26, 13);
+      else ctx.rect(ax - 12, ay - 13, pillW, 26);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.4; ctx.stroke();
       ctx.fillStyle = ace.colour;
-      ctx.beginPath(); ctx.arc(ax, ay, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ax + 1, ay, 10, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillText(shortName.replace('The ', '').charAt(0), ax + 1, ay + 4);
+      ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(shortName, ax + 16, ay + 4.5);
     }
   });
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
   ctx.font = 'bold 15px system-ui, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('THE SIX ISLANDS — coloured dots are the aces', x + 18, y + 28);
+  ctx.fillText('THE SIX ISLANDS — each chip is the ace who owns that sky', x + 18, y + 28);
 };
 
 TT.drawTitleScreen = function (ctx, w, h, state, time) {

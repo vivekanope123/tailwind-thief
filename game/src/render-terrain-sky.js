@@ -362,6 +362,22 @@ TT.drawIsland = function (ctx, cam, isl, time) {
       ctx.lineTo(lb.x + (lh.x - lb.x) * 0.62, lb.y + (lh.y - lb.y) * 0.62);
       ctx.stroke();
       var beam = 0.5 + 0.5 * Math.sin(time * 1.4);
+      // The beam itself: a long sweeping wedge over the dusk sea, turning
+      // with the lamp so Widow Rock advertises whose sky this is.
+      var sweep = Math.sin(time * 0.55) * 0.85;
+      var beamLen = Math.min(560, 15000 * lh.scale);
+      var grad = ctx.createLinearGradient(lh.x, lh.y,
+        lh.x + Math.sin(sweep) * beamLen, lh.y + Math.cos(sweep) * beamLen * 0.32);
+      grad.addColorStop(0, 'rgba(255,240,170,0.5)');
+      grad.addColorStop(1, 'rgba(255,240,170,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(lh.x, lh.y);
+      ctx.lineTo(lh.x + Math.sin(sweep - 0.13) * beamLen,
+                 lh.y + Math.cos(sweep - 0.13) * beamLen * 0.32 + beamLen * 0.07);
+      ctx.lineTo(lh.x + Math.sin(sweep + 0.13) * beamLen,
+                 lh.y + Math.cos(sweep + 0.13) * beamLen * 0.32 - beamLen * 0.07);
+      ctx.closePath(); ctx.fill();
       ctx.fillStyle = 'rgba(255,240,170,' + (0.35 + beam * 0.6) + ')';
       ctx.beginPath(); ctx.arc(lh.x, lh.y, Math.max(3, 17 * lh.scale), 0, Math.PI * 2); ctx.fill();
     }

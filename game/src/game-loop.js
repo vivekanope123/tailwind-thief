@@ -15,7 +15,7 @@ TT.state = {
   completed: TT.ROUTES.map(function () { return false; }),
   popup: null, hint: '', progressText: '', time: 0, paused: false,
   routeThefts: 0, routeRings: 0, landedOnce: false, demo: false, shot: null,
-  slowmo: 0, cockpit: false, inFront: false
+  slowmo: 0, cockpit: false, inFront: false, photo: null, landingCard: null
 };
 
 TT.keys = {};
@@ -130,6 +130,8 @@ TT.stepGame = function (dt, canvas) {
   var st = TT.state;
   st.time += dt;
   if (st.popup) { st.popup.timer -= dt; if (st.popup.timer <= 0) st.popup = null; }
+  if (st.photo) { st.photo.timer -= dt; if (st.photo.timer <= 0) st.photo = null; }
+  if (st.landingCard) { st.landingCard.timer -= dt; if (st.landingCard.timer <= 0) st.landingCard = null; }
   if (st.screen !== 'flying' || st.paused) return;
   var diff = TT.DIFFICULTIES[st.difficulty];
   var keys = (st.demo || st.shot) ? TT.autopilotKeys(st) : TT.readKeys(canvas);
@@ -172,6 +174,10 @@ TT.stepGame = function (dt, canvas) {
     // victim, then the stolen wind snaps you back to full speed.
     st.slowmo = 0.85;
     st.pilot.zoom = 1.2;
+    // The harbour photographer was watching: photo-finish print of the theft.
+    st.photo = { name: theft.rival.ace.name.replace(' the Weaver', ''),
+                 colour: theft.rival.ace.colour, knots: theft.gainKnots,
+                 combo: theft.combo, thefts: st.pilot.thefts, timer: 3.4 };
     TT.sound.steal(theft.combo);
     st.hint = '';
     TT.updateProgress();
@@ -194,6 +200,14 @@ TT.stepGame = function (dt, canvas) {
     if (ev === 'stall') TT.sound.stall();
     if (ev === 'landed') {
       TT.sound.thump();
+      if (st.pilot.lastLanding) {
+        st.landingCard = st.pilot.lastLanding;
+        st.popup = { text: 'LANDING ' + st.landingCard.letter + ' — ' + st.landingCard.label,
+                     sub: st.landingCard.island + ' · sink ' + st.landingCard.sinkFpm +
+                          ' fpm · centreline ' + st.landingCard.centreM + ' m',
+                     colour: '#ffd76a', timer: 2.2 };
+        st.pilot.score += { S: 300, A: 180, B: 90, C: 25 }[st.landingCard.letter];
+      }
       st.hint = 'Down. Roll to a stop to refuel and repair.';
       if (st.route && st.route.goal === 'land' && TT.nearRunway(st.pilot) &&
           TT.nearRunway(st.pilot).island === TT.WORLD.islands[st.route.to].name) {
@@ -288,16 +302,18 @@ TT.stageShot = function (name) {
                 { x: p.x - 380, y: p.y + 110, z: p.z + 2600, radius: 66, taken: false }];
     st.popup = { text: 'WIND STOLEN  +46 kt', sub: 'Mira stalls!  Combo x3',
                  colour: '#7df3ff', timer: 1.15 };
+    st.photo = { name: 'Mira', colour: '#e4572e', knots: 46, combo: 3,
+                 thefts: 3, timer: 3.0 };
     st.hint = '';
     st.routeThefts = 1; TT.updateProgress();
     st.screen = 'flying'; // progress may have completed route 1; keep flying for the shot
   } else if (name === 'runway') {
     // Final approach to Gullrest: runway ahead and below, town and hills around.
     var rwy = TT.runways[0];
-    p.x = rwy.x - Math.sin(rwy.heading) * 1080 + Math.cos(rwy.heading) * 430;
-    p.z = rwy.z - Math.cos(rwy.heading) * 1080 - Math.sin(rwy.heading) * 430;
+    p.x = rwy.x - Math.sin(rwy.heading) * 820 + Math.cos(rwy.heading) * 240;
+    p.z = rwy.z - Math.cos(rwy.heading) * 820 - Math.sin(rwy.heading) * 240;
     p.y = 310; p.heading = Math.atan2(rwy.x - p.x, rwy.z - p.z); p.pitch = -0.16; p.bank = 0.16;
-    p.speed = 52; p.throttle = 0.34; p.airborne = true; p.fuel = 38;
+    p.speed = 52; p.throttle = 0.34; p.airborne = true; p.fuel = 38; p.vy = -1.6;
     st.rivals[0].x = p.x - 1500; st.rivals[0].y = 700; st.rivals[0].z = p.z + 2200;
     st.rings = [];
     st.cockpit = true; // the approach as the pilot sees it: gunsight on the strip
@@ -404,7 +420,10 @@ TT.boot = function () {
     aces: TT.ACES.length, difficulties: TT.DIFFICULTIES.length,
     runways: TT.runways.length,
     taunts: TT.ACES.reduce(function (n, a) { return n + a.robbed.length + 1; }, 0),
-    stormFront: TT.FRONT ? 1 : 0
+    stormFront: TT.FRONT ? 1 : 0,
+    photoFinish: TT.drawPhotoFinish ? 1 : 0,
+    landingGrades: TT.approachGrade ? 4 : 0,
+    aceChips: TT.ACES.length
   };
 };
 

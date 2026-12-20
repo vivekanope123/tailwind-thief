@@ -36,6 +36,10 @@ canvas; every sound is synthesised with WebAudio.
   archipelago — rain curtain, lightning, bruised cloud. It is drawn on the
   chart, it shakes the rivets loose, and ridden downwind it throws you
   forward faster than any ribbon.
+- **Every theft leaves a photograph.** The harbour photographer's
+  photo-finish print slides in after each steal — victim nose-down, ribbon
+  caught mid-sweep, knots taken and combo chain captioned underneath,
+  STOLEN! stamped across it in red.
 
 ## Flying
 
@@ -46,7 +50,10 @@ canvas; every sound is synthesised with WebAudio.
 - Throttle and pitch trade speed for height. Dive to gain speed, climb on an
   empty throttle and the wing stalls — nose down, add power, or steal wind.
 - Fuel burns with throttle; hard arrivals bend the airframe. Land on a runway
-  and roll to a stop to refuel and repair.
+  and roll to a stop to refuel and repair. Every approach is graded live —
+  sink rate and centreline, lettered S to C by the coach on your HUD — and
+  the touchdown verdict is scored: an S greaser pays 300, a C is discussed
+  at the harbour bar.
 - The HUD never leaves: compass tape with heading, speed tape in knots,
   altitude tape in feet, artificial horizon, throttle/fuel/airframe gauges
   and a chart inset showing islands, aces and the next ring.
@@ -54,12 +61,13 @@ canvas; every sound is synthesised with WebAudio.
 ## The archipelago
 
 Six islands — Gullrest, Emberpeak the volcano, Palmshade, The Teeth, Lantern
-Cay and Widow Rock with its lighthouse — each with its own ace: Mira the
-Weaver, Old Cobalt, The Diver, Sister Lantern, Pirouette and the Landlord of
-the Wind. Twelve routes mix thefts, ring runs, ace duels and a final landing
-home, on Cadet, Pilot or Ace difficulty (gusts, fuel burn, rival speed and
-stall margin all change). The chart screen is the map: pick a route with the
-mouse or arrow keys, Enter to fly.
+Cay and Widow Rock, whose lighthouse beam sweeps the dusk sea — each with its
+own ace: Mira the Weaver, Old Cobalt, The Diver, Sister Lantern, Pirouette
+and the Landlord of the Wind, named on portrait chips on the chart so you
+know whose sky you are entering. Twelve routes mix thefts, ring runs, ace
+duels and a final landing home, on Cadet, Pilot or Ace difficulty (gusts,
+fuel burn, rival speed and stall margin all change). The chart screen is the
+map: pick a route with the mouse or arrow keys, Enter to fly.
 
 ## Layout
 

@@ -145,6 +145,92 @@ TT.drawMinimap = function (ctx, x, y, size, p, rivals, rings) {
   ctx.fillText('CHART  N', x + 10, y + 18);
 };
 
+// Photo-finish replay card: the theft, frozen like a harbour photographer's
+// print. It slides in after every steal — victim, knots taken, combo chain —
+// so the robbery leaves evidence, not just a popup that fades.
+TT.drawPhotoFinish = function (ctx, w, h, photo) {
+  if (!photo || photo.timer <= 0) return;
+  var slide = Math.min(1, (3.4 - photo.timer) * 3.2);
+  var cw = 264, ch = 168;
+  var x = w - 386 + (1 - slide) * 300, y = h - 372;
+  ctx.save();
+  ctx.translate(x + cw / 2, y + ch / 2);
+  ctx.rotate(-0.045);
+  ctx.shadowColor = 'rgba(6,20,32,0.55)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  ctx.fillStyle = '#fdf6e3';
+  ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  var sky = ctx.createLinearGradient(0, -ch / 2 + 10, 0, ch / 2 - 44);
+  sky.addColorStop(0, '#7ec8e8'); sky.addColorStop(0.62, '#cfeef7'); sky.addColorStop(1, '#2b6a92');
+  ctx.fillStyle = sky;
+  ctx.fillRect(-cw / 2 + 10, -ch / 2 + 10, cw - 20, ch - 54);
+  // The ribbon, caught mid-sweep from victim to thief.
+  ctx.strokeStyle = photo.colour; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(66, -34);
+  ctx.quadraticCurveTo(6, 6, -58, 26);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.4;
+  ctx.setLineDash([7, 8]);
+  ctx.beginPath(); ctx.moveTo(66, -34); ctx.quadraticCurveTo(6, 6, -58, 26); ctx.stroke();
+  ctx.setLineDash([]);
+  // Victim nose-down at top right, thief climbing away at bottom left.
+  function miniPlane(px, py, ang, body, wing) {
+    ctx.save(); ctx.translate(px, py); ctx.rotate(ang);
+    ctx.fillStyle = wing;
+    ctx.beginPath(); ctx.moveTo(-4, -30); ctx.lineTo(7, -4); ctx.lineTo(7, 12); ctx.lineTo(-4, 6); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-4, 30); ctx.lineTo(7, 4); ctx.lineTo(7, -12); ctx.lineTo(-4, -6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.ellipse(0, 0, 27, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#20303c';
+    ctx.beginPath(); ctx.ellipse(9, 0, 8, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  miniPlane(78, -40, 0.62, photo.colour, '#f4ead2');
+  miniPlane(-72, 30, -0.3, '#d94f30', '#f7f3e8');
+  ctx.fillStyle = '#c73e2e';
+  ctx.font = 'bold 19px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.save(); ctx.translate(52, -6); ctx.rotate(-0.16);
+  ctx.strokeStyle = '#c73e2e'; ctx.lineWidth = 2.2;
+  ctx.strokeRect(-58, -17, 116, 28);
+  ctx.fillText('STOLEN!', 0, 4);
+  ctx.restore();
+  ctx.fillStyle = '#26313a';
+  ctx.font = 'bold 17px Georgia, serif';
+  ctx.fillText('PHOTO FINISH — ' + photo.name, 0, ch / 2 - 24);
+  ctx.font = '600 15px system-ui, sans-serif';
+  ctx.fillStyle = '#5a6a72';
+  ctx.fillText('+' + photo.knots + ' kt taken' +
+    (photo.combo > 1 ? '  ·  combo x' + photo.combo : '') +
+    '  ·  theft #' + photo.thefts, 0, ch / 2 - 5);
+  ctx.restore();
+};
+
+// Landing-grade coach: while you are lined up on a strip it grades the
+// approach live (sink + centreline), and after touchdown it keeps the
+// verdict — S is a greaser, C is discussed at the harbour bar.
+TT.drawLandingGrade = function (ctx, w, h, state) {
+  var card = state.landingCard;
+  var live = (!card || card.timer <= 0) ? TT.approachGrade(state.pilot) : null;
+  var g = (card && card.timer > 0) ? card : live;
+  if (!g) return;
+  var x = w - 386, y = h - 372;
+  if (state.photo && state.photo.timer > 0 && card && card.timer > 0) y = h - 556;
+  TT.panel(ctx, x, y, 264, 104, 0.88);
+  ctx.fillStyle = g.letter === 'S' ? '#7ee08a' : g.letter === 'A' ? '#ffd76a'
+    : g.letter === 'B' ? '#9be3ff' : '#ff8a7a';
+  ctx.font = 'bold 62px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText(g.letter, x + 48, y + 74);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 17px system-ui, sans-serif';
+  ctx.fillText(g.live ? 'APPROACH GRADE' : 'LANDING GRADE', x + 92, y + 34);
+  ctx.font = '600 15px system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  ctx.fillText(g.island + ' · sink ' + g.sinkFpm + ' fpm', x + 92, y + 58);
+  ctx.fillText('centreline ' + g.centreM + ' m · ' + g.label, x + 92, y + 80);
+};
+
 TT.drawHud = function (ctx, w, h, state) {
   var p = state.pilot;
   TT.drawCompassTape(ctx, w, p);
@@ -214,6 +300,8 @@ TT.drawHud = function (ctx, w, h, state) {
     ctx.strokeText(state.hint, w / 2, 118);
     ctx.fillText(state.hint, w / 2, 118);
   }
+  TT.drawPhotoFinish(ctx, w, h, state.photo);
+  TT.drawLandingGrade(ctx, w, h, state);
   // Storm-front warning: the wall is close enough to matter.
   var fd = Math.abs(TT.frontDistance(p.x, p.z));
   if (p.airborne && fd < TT.FRONT.halfWidth + 700) {
